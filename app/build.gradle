@@ -1,0 +1,66 @@
+plugins {
+    id 'com.android.application'
+}
+
+def versionNameOverride = project.findProperty('versionName')
+def versionCodeOverride = project.findProperty('versionCode')
+def releaseKeystore = System.getenv('ANDROID_KEYSTORE_PATH')
+
+android {
+    namespace 'dev.horizon.s9'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'dev.horizon.s9'
+        minSdk 26
+        targetSdk 34
+        versionCode versionCodeOverride ? versionCodeOverride.toInteger() : 11
+        versionName versionNameOverride ?: '0.11'
+        ndk {
+            // Only 64-bit phones: the engine is a 64-bit binary.
+            // -PtestAbi=x86_64 makes an emulator-only UI build.
+            def testAbi = project.findProperty('testAbi')
+            if (testAbi) {
+                abiFilters testAbi
+            } else {
+                abiFilters 'arm64-v8a'
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        // Extracted, not mapped: Android only lets an app run binaries from its nativeLibraryDir.
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}

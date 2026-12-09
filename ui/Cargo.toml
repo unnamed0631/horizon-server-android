@@ -1,0 +1,44 @@
+[workspace]
+members = ["core"]
+exclude = ["vendor/gpui-mobile"]
+resolver = "2"
+
+[package]
+name = "horizon-ui"
+version = "0.11.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "horizon_ui"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+emulator = []
+
+[dependencies]
+horizon-core = { path = "core" }
+gpui = { package = "gpui-pre", version = "=0.3.12", default-features = false }
+gpui-mobile = { path = "vendor/gpui-mobile", default-features = false, features = ["vibration", "url_launcher"] }
+jni = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+android_logger = "0.15"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[profile.fast]
+inherits = "release"
+opt-level = 2
+lto = false
+codegen-units = 16
+incremental = true
+debug = 0
+strip = "debuginfo"

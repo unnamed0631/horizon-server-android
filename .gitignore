@@ -1,0 +1,30 @@
+# Build output
+.gradle/
+build/
+app/build/
+local.properties
+
+# Local build state and distribution artifacts
+.build/
+install/
+horizon-server-*.apk
+horizon-server-*-sources.zip
+
+# Signing material
+.secrets/
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# Rust build output
+ui/target/
+
+# Emulator-only development libraries
+app/src/main/jniLibs/x86_64/
+
+# OS noise
+.DS_Store
+
+# Monorepo-only build helper; use ./gradlew in this repo
+/build.sh

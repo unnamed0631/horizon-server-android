@@ -1,0 +1,3 @@
+[build]
+# Parallel rustc frontend (nightly). 12 is this machine's core count.
+rustflags = ["-Zthreads=12"]

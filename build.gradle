@@ -1,0 +1,5 @@
+// The app's only build dependency is the Android Gradle plugin: the UI is framework Java
+// (no AndroidX, no Kotlin), so a build needs the SDK and nothing else from Maven.
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}
