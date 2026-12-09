@@ -133,7 +133,7 @@ jobs:
           "$build_tools/aapt2" dump badging "$apk" | head -n 5
           mkdir -p dist
           cp "$apk" "dist/Horizon-Server-${VERSION}.apk"
-          cp LICENSE THIRD_PARTY_NOTICES.md dist/
+          cp LICENSE dist/
           (cd dist && sha256sum "Horizon-Server-${VERSION}.apk" > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - uses: actions/upload-artifact@v7
