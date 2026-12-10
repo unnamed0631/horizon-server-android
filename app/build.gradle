@@ -14,8 +14,8 @@ android {
         applicationId 'dev.horizon.s9'
         minSdk 26
         targetSdk 34
-        versionCode versionCodeOverride ? versionCodeOverride.toInteger() : 11
-        versionName versionNameOverride ?: '0.11'
+        versionCode versionCodeOverride ? versionCodeOverride.toInteger() : 12
+        versionName versionNameOverride ?: '0.11.1'
         ndk {
             // Only 64-bit phones: the engine is a 64-bit binary.
             // -PtestAbi=x86_64 makes an emulator-only UI build.

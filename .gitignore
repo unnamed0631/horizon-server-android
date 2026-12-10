@@ -25,6 +25,3 @@ app/src/main/jniLibs/x86_64/
 
 # OS noise
 .DS_Store
-
-# Monorepo-only build helper; use ./gradlew in this repo
-/build.sh
