@@ -594,6 +594,18 @@ the §4 smoke-test condition. A nightly or 0.12/Sunrise client cannot join this 
 identical content-mod files. A clean `1d63e0a` worktree and client build command are in the
 README.
 
+### Cross-version clients
+
+The server is not made compatible with arbitrary Horizon versions: the content-identity check
+covers the ordered block-state registry, content-mod registries and native item components, and
+those numeric IDs are carried in packets. The supported pair is the engine and a client from the
+same source. For a fork or nightly, [cross-version.md](cross-version.md) documents:
+
+- building the Android engine from the client's Horizon source (correct, version-specific),
+- an experimental client patch that echoes the server's registry hash,
+- an experimental server patch that accepts a mismatch and logs it,
+- why a bypass is not registry translation and must be tested on a copied world.
+
 ### Remaining device-only work
 
 1. Stock `Horizon-Server-0.11.0.apk` + matching **Horizon 0.11.0** PC client (not a nightly)

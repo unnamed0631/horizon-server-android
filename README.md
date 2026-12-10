@@ -58,6 +58,10 @@ differs, it is a local build or another copy: keep exactly one `mcwfences` conte
 server's file over, and restart the client. Content mods are off by default; check that
 `horizon-mods.txt` contains `mod.mcwfences:true`.
 
+Cross-version clients are not safely supported: see [docs/cross-version.md](docs/cross-version.md)
+for the registry constraint, the matching-source build, and the experimental client/server
+bypass patches.
+
 The engine in this APK is the Horizon **`1d63e0a`** generation. The PC client must be built
 from the same commit (or the matching 0.11.0 client). A nightly client is not that: the title
 screen or `horizon-client --launch-api` shows something like

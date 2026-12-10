@@ -1,0 +1,32 @@
+diff --git a/crates/horizon-client/src/lan/conn.rs b/crates/horizon-client/src/lan/conn.rs
+index 0aa25c8..feb0c8d 100644
+--- a/crates/horizon-client/src/lan/conn.rs
++++ b/crates/horizon-client/src/lan/conn.rs
+@@ -1350,16 +1350,17 @@ fn login_and_configure(
+             }
+         }
+         if !content_match {
+-            let reason = horizon_world::nbt::Tag::String(horizon_world::nbt::JavaString::from(
+-                crate::content_identity::MISMATCH,
+-            ));
+-            let _ = send(c, cfg::Clientbound::Disconnect(cfg::Disconnect { reason }));
+-            lost(
+-                shared,
+-                &format!("{name} ({})", uuid_string(uuid)),
+-                crate::content_identity::MISMATCH,
+-            );
+-            return Ok(None);
++            // Compatibility mode: accept a client from another Horizon build. This is
++            // not registry translation: block states or native components with
++            // different IDs can decode wrongly. Test in a copied world and keep a backup.
++            if let Some(log) = &shared.config.log {
++                (log.write)(
++                    "Server thread",
++                    "WARN",
++                    "content registry mismatch accepted (compatibility mode); \
++                     block/item IDs may differ",
++                );
++            }
+         }
+     }
+     for packet in sync.registry_packets(known_pack, &shared.config.levels) {

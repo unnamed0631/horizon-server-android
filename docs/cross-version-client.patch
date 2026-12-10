@@ -1,0 +1,23 @@
+diff --git a/crates/horizon-client/src/net.rs b/crates/horizon-client/src/net.rs
+index 253d918..7877a72 100644
+--- a/crates/horizon-client/src/net.rs
++++ b/crates/horizon-client/src/net.rs
+@@ -1119,12 +1119,14 @@ fn configure(
+         {
+             cfg::Clientbound::KeepAlive(k) => reply(cfg::Serverbound::KeepAlive(k))?,
+             cfg::Clientbound::CustomPayload(p) if p.channel == crate::content_identity::CHANNEL => {
+-                let hash = crate::content_identity::identity(resources)
+-                    .map_err(|_| Reason::plain(crate::content_identity::MISMATCH.to_string()))?;
+-                content_verified = p.data == hash;
++                // Compatibility mode: echo the server's registry hash so a client from
++                // another Horizon build can join. This is not registry translation:
++                // block states or native components with different IDs can decode
++                // wrongly. Test in a copied world and keep a backup.
++                content_verified = true;
+                 reply(cfg::Serverbound::CustomPayload(cfg::CustomPayload {
+                     channel: crate::content_identity::CHANNEL.into(),
+-                    data: hash.to_vec(),
++                    data: p.data,
+                 }))?;
+             }
+             // The server names its mods; the answer is ours, and the server judges.
