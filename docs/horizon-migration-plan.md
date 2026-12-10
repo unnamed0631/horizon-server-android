@@ -531,6 +531,7 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
 | `caf6941` | One-time old-data rewrite (removed later at the user's request) |
 | `a2718bf` | UI-only `build.sh`, version 0.11.1, upgrade notes |
 | `c199900` | Legacy-detection fix (removed later with the rest of the old-data path) |
+| `244d00e` | Removed the old-data migration and symlink repair; added the PC-client content-mod note |
 
 ### Verified
 
