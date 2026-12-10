@@ -533,6 +533,11 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
 
 ### Verified
 
+- Phase 0: tagged `before-horizon-migration` at `bbb8388`; the then-current APK hashes were
+  `13287530c57868491af6cd8b02d78ea1d8dafbd4972f3fb5b96d15b166fc9dbd`
+  (`horizon-server-0.0-fast-debug.apk`) and
+  `5344aa9a03ab1e0920dd55b1a06de64ae2fd462a77345dbe8b5bd2c854654ca9`
+  (`horizon-server-0.0-debug.apk`). App-data backup and world export remain device-only.
 - Baseline `assembleDebug` on `bd10a6f`: `BUILD SUCCESSFUL`.
 - `cargo ndk check -p horizon-ui`: passed (`Finished dev profile`).
 - `cargo test -p horizon-core`: 39 passed, 0 failed.
