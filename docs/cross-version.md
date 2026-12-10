@@ -55,14 +55,29 @@ Apply `cross-version-server.patch` to the engine source, build the Android engin
 `content_verified` stays false, so it treats custom item components as not negotiated; vanilla
 items without custom components are the safe case.
 
+## Built matching 2ebf00a engine APK
+
+The fork’s base is `2ebf00a`; an engine built from that exact source has the same block-state and
+native-component registries as the client, so **modded blocks place normally** (no bypass):
+
+```
+horizon-server-0.11.1-2ebf00a-debug.apk
+89,891,803 bytes
+sha256 92051e210c701139654f76aca323bba63beb14ffc1bcd5cc2157fc3af92521d8
+engine sha256 ae3d2e3e613e9e32842cbc7382d75be286aba64342a18395209ac7a90d5a8cf7
+```
+
+If the fork differs from `2ebf00a` (changed content/native hooks), this engine will not match
+either; build the engine from the fork’s own source instead.
+
 ## Built compat APK (experimental)
 
 A first server-side bypass build is:
 
 ```
 horizon-server-0.11.1-compat-debug.apk
-89,978,072 bytes
-sha256 be511762db66880e5a557383f0f2ba10dd558e798b360f096b1215d7477b86f4
+89,824,492 bytes
+sha256 892b344b0311ea3083cbc874813a339bdce06164adcd81fc503a132902c00ed7
 ```
 
 - Engine: Horizon `1d63e0a` + `cross-version-server.patch`, built with
@@ -76,7 +91,8 @@ sha256 be511762db66880e5a557383f0f2ba10dd558e798b360f096b1215d7477b86f4
   (`horizon-mod.toml`/`horizon-mods.txt`); the wasm code-mod `mods` feature is not built, but
   content `.hmod` mods load without it.
 - The app repository's tracked 0.11 engine was restored after packaging; the normal
-  `horizon-server-0.11.1-debug.apk` is unchanged (`bab0b059…`).
+  `horizon-server-0.11.1-debug.apk` is rebuilt with the corrected resource-download text
+  (`2070d3b5…`). All three APKs include the `Downloading game resources` text fix.
 - Both APKs use the same debug certificate (`1f8185…`), so the compat APK updates over the
   0.11 debug install without an uninstall.
 

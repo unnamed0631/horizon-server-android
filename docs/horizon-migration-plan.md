@@ -547,8 +547,8 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
 - `cargo test -p horizon-core`: 39 passed, 0 failed.
 - `./build.sh`: `libhorizon_ui.so` compiled from source (release; 7m52s first build, 54.93s
   incremental) and `assembleDebug` succeeded.
-- APK `horizon-server-0.11.1-debug.apk`: 51,878,901 bytes,
-  sha256 `bab0b059b22ab93bfef5cbf9b4035ed34ef756fec69c8911b8b994d04efbe3d2`.
+- APK `horizon-server-0.11.1-debug.apk`: 86,753,156 bytes,
+  sha256 `2070d3b57c1ce4fb89cbe1e30ada4576bf9ba0d9f7a1614b57063f8bb278f929`.
 - `aapt2 dump badging`: `versionCode='12' versionName='0.11.1'`, `dev.horizon.s9`.
 - Native libraries in the APK: `libhorizon-engine.so`, `libhorizon-port.so`,
   `libhorizon-server.so`, `libhorizon_ui.so`. No `libsunrise-*`, no `libgpui_mobile.so`, and no
@@ -574,6 +574,9 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
   assigns the registry IDs; renaming `<id>-<version>.hmod` to `<id>.hmod` could reorder a
   multi-mod server and produce the "Content registry mismatch" join error even when both sides
   had the same mods.
+- `Setup.download` rewrites the engine installer's `Downloading game resources and sound`
+  progress line to `Downloading game resources`. The server passes only `--install-resources`
+  (no `--sounds`), so the original line was misleading.
 The automatic legacy-data migration (rewriting an old `server.toml` and repairing its resources
 symlink) was removed at the user's request: the app was reinstalled cleanly, so no old app data
 is involved and `Servers.java` is back to the Horizon baseline. The engine/config/status layer
@@ -606,12 +609,21 @@ same source. For a fork or nightly, [cross-version.md](cross-version.md) documen
 - an experimental server patch that accepts a mismatch and logs it,
 - why a bypass is not registry translation and must be tested on a copied world.
 
+The matching `2ebf00a` engine APK (no bypass) is:
+
+```
+horizon-server-0.11.1-2ebf00a-debug.apk
+89,891,803 bytes
+sha256 92051e210c701139654f76aca323bba63beb14ffc1bcd5cc2157fc3af92521d8
+engine sha256 ae3d2e3e613e9e32842cbc7382d75be286aba64342a18395209ac7a90d5a8cf7
+```
+
 The server-bypass APK was built for testing:
 
 ```
 horizon-server-0.11.1-compat-debug.apk
-89,978,072 bytes
-sha256 be511762db66880e5a557383f0f2ba10dd558e798b360f096b1215d7477b86f4
+89,824,492 bytes
+sha256 892b344b0311ea3083cbc874813a339bdce06164adcd81fc503a132902c00ed7
 ```
 
 It combines the `1d63e0a` engine + `cross-version-server.patch`, built `fast` on

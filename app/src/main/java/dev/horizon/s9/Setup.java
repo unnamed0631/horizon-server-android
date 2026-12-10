@@ -173,8 +173,12 @@ final class Setup {
             }
         }
         int code = Bin.run(install, line -> {
-            statusLine = lastLine(line);
-            Matcher matcher = PROGRESS_PATTERN.matcher(line);
+            // The server installer only passes --install-resources (no --sounds), but its
+            // progress line still says "resources and sound". Do not repeat that here.
+            String shown = line.replace(
+                    "Downloading game resources and sound", "Downloading game resources");
+            statusLine = lastLine(shown);
+            Matcher matcher = PROGRESS_PATTERN.matcher(shown);
             if (matcher.find()) {
                 try {
                     int pct = Integer.parseInt(matcher.group(1));
@@ -182,7 +186,7 @@ final class Setup {
                 } catch (NumberFormatException ignored) {
                 }
             }
-            Log.add(Servers.DEFAULT, line);
+            Log.add(Servers.DEFAULT, shown);
         }, p -> process = p);
         if (cancelRequested) throw new IllegalStateException("cancelled");
         if (code != 0 || !new File(Bin.resources(c), "horizon-resources.json").isFile()) {
