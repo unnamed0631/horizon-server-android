@@ -59,10 +59,12 @@ final class Servers {
         String text = Toml.read(toml);
         if (text.isEmpty()) return;
         File ui = new File(dir, ".horizon-ui.toml");
-        // The engine path is the durable marker: the old build always wrote its own binary there,
-        // and after this rewrite the path is Horizon's, so a second start does not migrate again.
+        // The engine filename is the durable marker: the old build always wrote its own binary
+        // there, and after this rewrite the name is Horizon's, so a second start does not migrate
+        // again. Do not match the package name: it also contains "horizon".
         String enginePath = Toml.get(text, "engine", "path").toLowerCase(Locale.ROOT);
-        boolean legacy = ui.isFile() && !enginePath.isEmpty() && !enginePath.contains("horizon");
+        boolean horizonEngine = enginePath.endsWith("libhorizon-engine.so");
+        boolean legacy = ui.isFile() && !enginePath.isEmpty() && !horizonEngine;
         if (!legacy) return;
         try {
             String uiText = Toml.read(ui);

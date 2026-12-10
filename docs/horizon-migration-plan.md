@@ -548,6 +548,12 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
   (`fe241c9ae210b2038ff17c128f2318c21e1a8886abdf22c6d329f614991ffe04`).
 - `classes*.dex` contains no `sunrise`/`starling` strings.
 - `LICENSE` is the 85-line MIT Horizon license; no PolyForm text.
+- x86_64 emulator (UI-only build): the app launched, and the home, server and config screens
+  rendered from the rebuilt library. A synthetic old `server.toml` was migrated on first launch:
+  `engine.path` became `libhorizon-engine.so`, `resources` became
+  `.../.local/horizon-client/26.3`, `memory_limit_mb = 1536` and `idle_stop_minutes = 5` were
+  added, and the server log recorded the migration. This exercises the JNI bridge; the arm64
+  engine itself was not run.
 
 ### Code adaptations beyond the cherry-picks
 
@@ -558,7 +564,8 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
   deserializes it with a default, so an older payload still parses.
 - `Servers.migrate` rewrites an old server's `engine.path` and `engine.resources`, moves
   `memory_mb`/`idle_minutes` from `.horizon-ui.toml` into `server.toml`, and leaves the old file
-  in place for rollback. Detection keys on a non-Horizon engine path, so it runs once.
+  in place for rollback. Detection keys on the engine filename (`libhorizon-engine.so`) rather
+  than the package name, so it runs once and cannot be suppressed by `dev.horizon.s9`.
 - `Servers.linkResources` replaces a stale resources symlink; a real folder is never touched.
 
 ### Remaining device-only work
