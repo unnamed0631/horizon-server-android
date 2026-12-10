@@ -191,26 +191,62 @@ final class Net {
         if (lanAddressCache != null && System.currentTimeMillis() - lanAddressAt < 30_000) {
             return lanAddressCache;
         }
+        String best = null;
+        int bestScore = -1;
         try {
             for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!ni.isUp() || ni.isLoopback()) continue;
+                String name = ni.getName().toLowerCase(Locale.ROOT);
+                int interfaceScore = interfaceScore(name);
                 for (InetAddress address : Collections.list(ni.getInetAddresses())) {
-                    if (address instanceof Inet4Address && !address.isLoopbackAddress()) {
-                        String host = address.getHostAddress();
-                        if (host.startsWith("192.168.") || host.startsWith("10.")
-                                || host.startsWith("172.")) {
-                            lanAddressCache = host;
-                            lanAddressAt = System.currentTimeMillis();
-                            return host;
-                        }
+                    if (!(address instanceof Inet4Address) || address.isLoopbackAddress()) continue;
+                    String host = address.getHostAddress();
+                    int score = interfaceScore + privateScore(host);
+                    if (score > bestScore) {
+                        best = host;
+                        bestScore = score;
                     }
                 }
             }
         } catch (Exception ignored) {
             // No network: the address is only a hint anyway.
         }
-        lanAddressCache = null;
+        lanAddressCache = best;
         lanAddressAt = System.currentTimeMillis();
-        return null;
+        return best;
+    }
+
+    /**
+     * Prefer the Wi-Fi interface over a VPN or mobile connection. Android puts the VPN on tun/wg
+     * and mobile data on rmnet/ccmni, so the first private address used to be the VPN's 10.x
+     * address even when Wi-Fi had a usable 192.168 address. A VPN or mobile address is still a
+     * fallback when it is the only network available.
+     */
+    private static int interfaceScore(String name) {
+        if (name.startsWith("wlan") || name.startsWith("swlan") || name.startsWith("ap")
+                || name.startsWith("eth")) return 40;
+        if (name.startsWith("tun") || name.startsWith("tap") || name.startsWith("wg")
+                || name.startsWith("ppp") || name.contains("vpn")) return 0;
+        if (name.startsWith("rmnet") || name.startsWith("ccmni") || name.startsWith("clat")
+                || name.startsWith("pdp") || name.startsWith("radio")) return 0;
+        return 20;
+    }
+
+    private static int privateScore(String host) {
+        if (host.startsWith("192.168.")) return 4;
+        if (host.startsWith("172.")) {
+            int dot = host.indexOf('.', 4);
+            if (dot > 4) {
+                try {
+                    int second = Integer.parseInt(host.substring(4, dot));
+                    if (second >= 16 && second <= 31) return 3;
+                } catch (NumberFormatException ignored) {
+                    // Not a private 172.16/12 address.
+                }
+            }
+            return -1;
+        }
+        if (host.startsWith("10.")) return 1;
+        return -1;
     }
 }
