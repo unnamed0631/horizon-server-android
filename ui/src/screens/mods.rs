@@ -173,6 +173,7 @@ pub fn render(
         )
     });
     let installed = app.installed_mods.clone();
+    let has_content_mods = installed.iter().any(|entry| entry.kind == "mod");
     let mut installed_card = card()
         .child(section_label(format!("INSTALLED · {}", installed.len())))
         .child(
@@ -184,7 +185,19 @@ pub fn render(
                 } else {
                     "Content in this server's mods, packs and data folders."
                 }),
-        );
+        )
+        .when(has_content_mods, |d| {
+            d.child(
+                div()
+                    .text_xs()
+                    .text_color(theme::color(theme::WARN))
+                    .child(
+                        "The Horizon PC client must run the matching 0.11 client and have the \
+                         same content mods; copy this server's horizon-mods/ folder and \
+                         horizon-mods.txt to the client's game folder.",
+                    ),
+            )
+        });
     if installed.is_empty() {
         installed_card = installed_card.child(
             div()

@@ -2,9 +2,10 @@
 
 **Goal:** run the Android server on the Horizon 0.11 server engine and Horizon mod API again, while keeping the newer GPUI interface, the input/slider/navigation fixes, the expanded config/create-server screens, the new mods screen, and the LAN address fix.
 
-**Status:** source migration executed on branch `feat/horizon-engine`; the UI library was rebuilt from
-source and a debug APK was built. Device-only phases (app-data backup, stock-APK smoke test, world
-copy, test matrix, cutover) remain — see §14.
+**Status:** source port executed on branch `feat/horizon-engine`; the UI library was rebuilt from
+source and a debug APK was built. Device-only phases (stock-APK smoke test, mod/client join, test
+matrix, cutover) remain — see §14. The app was reinstalled cleanly, so no legacy app data is
+migrated and the automatic old-data code has been removed.
 
 **Target:**
 
@@ -527,9 +528,9 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
 | `c99083b` | `37210f6` cherry-picked cleanly; only `Net.java` changed |
 | `05aa8d7` | `cd93225` UI source ported; its `.so` discarded and the `bd10a6f` UI binary restored |
 | `0ff4b1e` | Mods screen gets Horizon's `blocked` support verdict; `libhorizon_ui.so` rebuilt from source |
-| `caf6941` | One-time rewrite of an old `server.toml` plus the resources-symlink repair |
+| `caf6941` | One-time old-data rewrite (removed later at the user's request) |
 | `a2718bf` | UI-only `build.sh`, version 0.11.1, upgrade notes |
-| `c199900` | Legacy detection by engine filename after the emulator test caught a package-name match |
+| `c199900` | Legacy-detection fix (removed later with the rest of the old-data path) |
 
 ### Verified
 
@@ -537,29 +538,27 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
   `13287530c57868491af6cd8b02d78ea1d8dafbd4972f3fb5b96d15b166fc9dbd`
   (`horizon-server-0.0-fast-debug.apk`) and
   `5344aa9a03ab1e0920dd55b1a06de64ae2fd462a77345dbe8b5bd2c854654ca9`
-  (`horizon-server-0.0-debug.apk`). App-data backup and world export remain device-only.
+  (`horizon-server-0.0-debug.apk`). The app was later reinstalled cleanly, so no legacy data
+  was preserved or migrated.
 - Baseline `assembleDebug` on `bd10a6f`: `BUILD SUCCESSFUL`.
 - `cargo ndk check -p horizon-ui`: passed (`Finished dev profile`).
 - `cargo test -p horizon-core`: 39 passed, 0 failed.
 - `./build.sh`: `libhorizon_ui.so` compiled from source (release; 7m52s first build, 54.93s
   incremental) and `assembleDebug` succeeded.
 - APK `horizon-server-0.11.1-debug.apk`: 51,726,137 bytes,
-  sha256 `30bc90e8c6a509b3fe659c28ebd31bed5b75d88bf644ca29ce6692037b83b8c7`.
+  sha256 `32a2b2c0a67dc0db8b0e477439120b6b4325803eb169b5ed1b28267baf5a28fa`.
 - `aapt2 dump badging`: `versionCode='12' versionName='0.11.1'`, `dev.horizon.s9`.
 - Native libraries in the APK: `libhorizon-engine.so`, `libhorizon-port.so`,
   `libhorizon-server.so`, `libhorizon_ui.so`. No `libsunrise-*`, no `libgpui_mobile.so`, and no
   `sunrise`/`starling` file names.
 - Assets: `engine-data.zip` only; no `server-profile-26.3.zip`.
 - The `libhorizon_ui.so` inside the APK hashes to the built file
-  (`fe241c9ae210b2038ff17c128f2318c21e1a8886abdf22c6d329f614991ffe04`).
+  (`ce1dae79ec4b251cfb7340919b05f30eea2e6708619d2ad6ccf5242ac7313b75`).
 - `classes*.dex` contains no `sunrise`/`starling` strings.
 - `LICENSE` is the 85-line MIT Horizon license; no PolyForm text.
 - x86_64 emulator (UI-only build): the app launched, and the home, server and config screens
-  rendered from the rebuilt library. A synthetic old `server.toml` was migrated on first launch:
-  `engine.path` became `libhorizon-engine.so`, `resources` became
-  `.../.local/horizon-client/26.3`, `memory_limit_mb = 1536` and `idle_stop_minutes = 5` were
-  added, and the server log recorded the migration. This exercises the JNI bridge; the arm64
-  engine itself was not run.
+  rendered from the rebuilt library. This exercises the JNI bridge; the arm64 engine itself was
+  not run.
 
 ### Code adaptations beyond the cherry-picks
 
@@ -568,20 +567,19 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
   `panel.bind`, ...). `BridgeJson.config` already returned all of them.
 - `Mods.payload` adds `blocked` from `Catalog.support(project) == Catalog.Support.NO`. The UI
   deserializes it with a default, so an older payload still parses.
-- `Servers.migrate` rewrites an old server's `engine.path` and `engine.resources`, moves
-  `memory_mb`/`idle_minutes` from `.horizon-ui.toml` into `server.toml`, and leaves the old file
-  in place for rollback. Detection keys on the engine filename (`libhorizon-engine.so`) rather
-  than the package name, so it runs once and cannot be suppressed by `dev.horizon.s9`.
-- `Servers.linkResources` replaces a stale resources symlink; a real folder is never touched.
+The automatic legacy-data migration (rewriting an old `server.toml` and repairing its resources
+symlink) was removed at the user's request: the app was reinstalled cleanly, so no old app data
+is involved and `Servers.java` is back to the Horizon baseline. The engine/config/status layer
+still comes from `bd10a6f`; only the fresh-install path is supported.
 
 ### Remaining device-only work
 
-1. Phase 0 app-data backup and world export (§3).
-2. Stock `Horizon-Server-0.11.0.apk` + Horizon PC client smoke test (§4).
-3. Test matrix on an arm64 phone (§10): fresh install; create/start/stop; status, config, backups
+1. Stock `Horizon-Server-0.11.0.apk` + Horizon PC client smoke test (§4).
+2. Test matrix on an arm64 phone (§10): fresh install; create/start/stop; status, config, backups
    and console; LAN pack URL; join from the PC client; Macaw's trapdoors 1.1.5; enabling and
-   disabling it through `horizon-mods.txt`; a copied Sunrise world.
-4. Cutover and tag `horizon-0.11-ui` (§11), keeping the Sunrise APK and backup for rollback.
+   disabling it through `horizon-mods.txt`.
+3. Cutover and tag `horizon-0.11-ui` (§11). Keep the installed APK for rollback; the app was
+   reinstalled cleanly, so there is no legacy app data or world to preserve on this device.
 
 The APK is debug-signed (`CN=Android Debug`). Installing it over the release-signed Sunrise build
 needs an uninstall, which deletes app data, so do the Phase 0 backup first.
