@@ -529,6 +529,7 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
 | `0ff4b1e` | Mods screen gets Horizon's `blocked` support verdict; `libhorizon_ui.so` rebuilt from source |
 | `caf6941` | One-time rewrite of an old `server.toml` plus the resources-symlink repair |
 | `a2718bf` | UI-only `build.sh`, version 0.11.1, upgrade notes |
+| `c199900` | Legacy detection by engine filename after the emulator test caught a package-name match |
 
 ### Verified
 
