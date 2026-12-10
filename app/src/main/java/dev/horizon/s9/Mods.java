@@ -159,6 +159,7 @@ final class Mods {
             result.put("version", best == null ? "" : best.number);
             Installed.Record record = Installed.find(installed, project.source, project.id);
             result.put("installed", record != null);
+            result.put("blocked", Catalog.support(project) == Catalog.Support.NO);
             result.put("reason", Catalog.reason(project));
             result.put("page", project.page);
             results.put(result);

@@ -411,8 +411,8 @@ fn result_card(
     let install_slug = slug.to_string();
     let installed = result.installed;
     let installing = app.busy.contains("installMod") && !installed;
-    let blocked = (result.kind == "modpack" && result.source == "modrinth")
-        || result.reason.to_lowercase().contains("doesn't run");
+    let blocked = result.blocked
+        || (result.kind == "modpack" && result.source == "modrinth");
     let details_result = result.clone();
     let install_id = format!("mod-install-{}", result.id);
     let installed_id = format!("mod-installed-{}", result.id);
@@ -553,8 +553,8 @@ fn details_overlay(
     });
     let page_url = result.page.clone();
     let installed = result.installed;
-    let blocked = (result.kind == "modpack" && result.source == "modrinth")
-        || result.reason.to_lowercase().contains("doesn't run");
+    let blocked = result.blocked
+        || (result.kind == "modpack" && result.source == "modrinth");
 
     let mut actions = div().flex().flex_row().gap_2();
     if !page_url.is_empty() {

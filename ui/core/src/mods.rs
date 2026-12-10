@@ -32,6 +32,9 @@ pub struct ModResult {
     pub source: String,
     pub version: String,
     pub installed: bool,
+    /// The backend's own support verdict; old payloads may omit it.
+    #[serde(default)]
+    pub blocked: bool,
     pub reason: String,
     pub page: String,
 }
@@ -123,6 +126,18 @@ mod tests {
         let mut results = vec![result("Fabric API", "fabric-api", "")];
         mark_installed(&mut results, &ids);
         assert!(results[0].installed);
+    }
+
+    #[test]
+    fn blocked_flag_is_optional_and_parses() {
+        let base = r#"{"id":"x","slug":"x","name":"X","summary":"","author":"",
+            "downloads":0,"kind":"mod","source":"horizon","version":"",
+            "installed":false,"reason":"","page":""}"#;
+        let old: ModResult = serde_json::from_str(base).unwrap();
+        assert!(!old.blocked);
+        let new: ModResult =
+            serde_json::from_str(&base.replace("}", ",\"blocked\":true}")).unwrap();
+        assert!(new.blocked);
     }
 
     #[test]
