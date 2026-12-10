@@ -537,8 +537,8 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
 - `cargo test -p horizon-core`: 39 passed, 0 failed.
 - `./build.sh`: `libhorizon_ui.so` compiled from source (release; 7m52s first build, 54.93s
   incremental) and `assembleDebug` succeeded.
-- APK `horizon-server-0.11.1-debug.apk`: 52,583,513 bytes,
-  sha256 `5b05f59037e4570a72e628e65b0e5f9ed03be7b7addc125c658322d7c13203ce`.
+- APK `horizon-server-0.11.1-debug.apk`: 51,726,137 bytes,
+  sha256 `30bc90e8c6a509b3fe659c28ebd31bed5b75d88bf644ca29ce6692037b83b8c7`.
 - `aapt2 dump badging`: `versionCode='12' versionName='0.11.1'`, `dev.horizon.s9`.
 - Native libraries in the APK: `libhorizon-engine.so`, `libhorizon-port.so`,
   `libhorizon-server.so`, `libhorizon_ui.so`. No `libsunrise-*`, no `libgpui_mobile.so`, and no
