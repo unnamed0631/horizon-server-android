@@ -70,6 +70,16 @@ engine sha256 ae3d2e3e613e9e32842cbc7382d75be286aba64342a18395209ac7a90d5a8cf7
 If the fork differs from `2ebf00a` (changed content/native hooks), this engine will not match
 either; build the engine from the fork’s own source instead.
 
+The test fork actually reports **Horizon nightly-2026-12-06** on its title/Mods screen, not
+`2ebf00a`. The `2ebf00a` engine APK therefore only matches a `2ebf00a` client. A Dec 6 client
+needs an engine built from its exact commit, and likely the matching Dec 6 `engine-data.zip`
+(prepared tables), because the 0.11 app data is a different generation. Use
+`horizon-client --launch-api` to get the client's exact commit (`Nightly 2026-12-06 · <hash>`).
+
+If the client's Mods page lists `mcwfences 1.0.1` but the join says `Missing: mcwfences 1.0.1`,
+the content mod is installed but **off**. Content mods start off; turn on the switch (or set
+`mod.mcwfences:true` in `horizon-mods.txt`) and restart the client before rebuilding engines.
+
 ## Built compat APK (experimental)
 
 A first server-side bypass build is:
