@@ -602,7 +602,14 @@ README.
 The server is not made compatible with arbitrary Horizon versions: the content-identity check
 covers the ordered block-state registry, content-mod registries and native item components, and
 those numeric IDs are carried in packets. The supported pair is the engine and a client from the
-same source. For a fork or nightly, [cross-version.md](cross-version.md) documents:
+The user's `horizon-client-free` fork reports **`Horizon nightly-2026-12-06`** on its Mods
+screen, while the local official launcher binary is `2ebf00a`. The `2ebf00a` engine APK
+therefore only matches a `2ebf00a` client. A Dec 6 client needs an engine built from its exact
+Dec 6 commit and, likely, the matching Dec 6 `engine-data.zip`; the 0.11 app data is an older
+generation. The client must also have `mcwfences` switched **on** — content mods are off by
+default, and the `Missing: mcwfences 1.0.1` message can simply mean the installed mod is off.
+
+For a fork or nightly, [cross-version.md](cross-version.md) documents:
 
 - building the Android engine from the client's Horizon source (correct, version-specific),
 - an experimental client patch that echoes the server's registry hash,
@@ -617,6 +624,10 @@ horizon-server-0.11.1-2ebf00a-debug.apk
 sha256 92051e210c701139654f76aca323bba63beb14ffc1bcd5cc2157fc3af92521d8
 engine sha256 ae3d2e3e613e9e32842cbc7382d75be286aba64342a18395209ac7a90d5a8cf7
 ```
+
+This only matches a client whose own `--launch-api` says `2ebf00a`. The test fork reports
+`nightly-2026-12-06`, so it still needs a Dec 6 engine build (and likely the Dec 6
+`engine-data.zip`); see the client-generation note above.
 
 The server-bypass APK was built for testing:
 

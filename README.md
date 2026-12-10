@@ -61,10 +61,13 @@ server's file over, and restart the client. Content mods are off by default; che
 Cross-version clients are not safely supported: see [docs/cross-version.md](docs/cross-version.md)
 for the registry constraint, the matching-source build, and the experimental client/server
 bypass patches. For a client based on Horizon `2ebf00a`, build/install
-`horizon-server-0.11.1-2ebf00a-debug.apk` (sha256 `92051e21…`); that engine matches the fork's
-registries, so modded blocks place normally. The server-bypass test APK is
+`horizon-server-0.11.1-2ebf00a-debug.apk` (sha256 `92051e21…`); that engine matches a
+`2ebf00a` client's registries, so modded blocks place normally. If the client's title/Mods
+screen says `nightly-2026-12-06`, it is not `2ebf00a`: build the engine from that exact commit
+and its matching `engine-data.zip` instead. The server-bypass test APK is
 `horizon-server-0.11.1-compat-debug.apk` (sha256 `892b344b…`); it accepts a mismatched client
-and logs a warning, so test it on a copied world.
+and logs a warning, so test it on a copied world. Content mods are off by default; if the Mods
+page lists `mcwfences` but the join says `Missing`, enable it and restart the client first.
 
 The engine in this APK is the Horizon **`1d63e0a`** generation. The PC client must be built
 from the same commit (or the matching 0.11.0 client). A nightly client is not that: the title
