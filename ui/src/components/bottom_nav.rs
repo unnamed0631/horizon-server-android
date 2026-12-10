@@ -40,6 +40,7 @@ fn nav_shell(children: Vec<gpui::AnyElement>) -> impl IntoElement {
     }
 
     div()
+        .id("app-bottom-nav")
         .w_full()
         .flex_shrink_0()
         .px(px(theme::MARGIN))

@@ -9,7 +9,7 @@ use horizon_core::nav::{Route, ServerTab};
 use horizon_core::status;
 
 use crate::app::HorizonApp;
-use crate::components::{back_button_plain, icon_button, server_nav, top_bar, Icon, IconButtonTone};
+use crate::components::{back_button_plain, icon_button, top_bar, Icon, IconButtonTone};
 use crate::theme;
 
 pub fn render(
@@ -92,37 +92,11 @@ pub fn render(
         ServerTab::Backups => backups::render(app, slug, window, cx),
     };
 
-    let nav_entity = cx.entity().downgrade();
-    let nav_slug = slug.to_string();
-    let nav = server_nav(tab, move |selected, window, cx| {
-        let slug = nav_slug.clone();
-        nav_entity
-            .update(cx, |this, cx| {
-                this.nav.replace(Route::Server {
-                    slug,
-                    tab: selected,
-                });
-                this.log_follow = true;
-                this.log_rearm = true;
-                this.refresh_now(window, cx);
-                cx.notify();
-            })
-            .ok();
-    });
-
     div()
         .flex()
         .flex_col()
         .size_full()
         .child(top_bar(name, subtitle, tone, Some(back), Some(gear)))
-        .child(
-            div()
-                .flex_1()
-                .min_h(px(0.0))
-                .flex()
-                .flex_col()
-                .child(body),
-        )
-        .child(nav)
+        .child(div().flex_1().min_h(px(0.0)).flex().flex_col().child(body))
         .into_any_element()
 }

@@ -1,11 +1,10 @@
 use gpui::{div, prelude::*, px, AnyElement, IntoElement, Window};
 
 use horizon_core::format;
-use horizon_core::nav::Route;
 use horizon_core::servers::setup_note;
 
 use crate::app::HorizonApp;
-use crate::components::{button, card, main_nav, section_label, top_bar, ButtonKind, MainTab};
+use crate::components::{button, card, section_label, top_bar, ButtonKind};
 use crate::theme;
 
 pub fn render(
@@ -14,58 +13,56 @@ pub fn render(
     cx: &mut gpui::Context<HorizonApp>,
 ) -> AnyElement {
     let mode = theme::mode();
-    let appearance = card()
-        .child(section_label("APPEARANCE"))
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .gap_2()
-                .child(
-                    button(
-                        "theme-horizon",
-                        "Horizon",
-                        if mode == theme::THEME_HORIZON {
-                            ButtonKind::Primary
-                        } else {
-                            ButtonKind::Secondary
-                        },
-                    )
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        theme::set_mode(theme::THEME_HORIZON);
-                        this.run_action(
-                            "setTheme",
-                            serde_json::json!({ "mode": theme::THEME_HORIZON }),
-                            window,
-                            cx,
-                        );
-                        cx.notify();
-                    }))
-                    .into_any(),
+    let appearance = card().child(section_label("APPEARANCE")).child(
+        div()
+            .flex()
+            .flex_row()
+            .gap_2()
+            .child(
+                button(
+                    "theme-horizon",
+                    "Horizon",
+                    if mode == theme::THEME_HORIZON {
+                        ButtonKind::Primary
+                    } else {
+                        ButtonKind::Secondary
+                    },
                 )
-                .child(
-                    button(
-                        "theme-oled",
-                        "OLED black",
-                        if mode == theme::THEME_OLED {
-                            ButtonKind::Primary
-                        } else {
-                            ButtonKind::Secondary
-                        },
-                    )
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        theme::set_mode(theme::THEME_OLED);
-                        this.run_action(
-                            "setTheme",
-                            serde_json::json!({ "mode": theme::THEME_OLED }),
-                            window,
-                            cx,
-                        );
-                        cx.notify();
-                    }))
-                    .into_any(),
-                ),
-        );
+                .on_click(cx.listener(|this, _, window, cx| {
+                    theme::set_mode(theme::THEME_HORIZON);
+                    this.run_action(
+                        "setTheme",
+                        serde_json::json!({ "mode": theme::THEME_HORIZON }),
+                        window,
+                        cx,
+                    );
+                    cx.notify();
+                }))
+                .into_any(),
+            )
+            .child(
+                button(
+                    "theme-oled",
+                    "OLED black",
+                    if mode == theme::THEME_OLED {
+                        ButtonKind::Primary
+                    } else {
+                        ButtonKind::Secondary
+                    },
+                )
+                .on_click(cx.listener(|this, _, window, cx| {
+                    theme::set_mode(theme::THEME_OLED);
+                    this.run_action(
+                        "setTheme",
+                        serde_json::json!({ "mode": theme::THEME_OLED }),
+                        window,
+                        cx,
+                    );
+                    cx.notify();
+                }))
+                .into_any(),
+            ),
+    );
 
     let game_files = setup_card(app, cx);
 
@@ -111,29 +108,12 @@ pub fn render(
         .child(game_files)
         .child(about);
 
-    let nav_entity = cx.entity().downgrade();
-    let add_entity = cx.entity().downgrade();
-    let nav = main_nav(
-        MainTab::Settings,
-        move |tab, _window, cx| {
-            nav_entity
-                .update(cx, |this, cx| this.switch_main_tab(tab, cx))
-                .ok();
-        },
-        move |_window, cx| {
-            add_entity
-                .update(cx, |this, cx| this.go(Route::NewServer, cx))
-                .ok();
-        },
-    );
-
     div()
         .flex()
         .flex_col()
         .size_full()
         .child(top_bar("Settings", "", theme::MUTED, None, None))
         .child(body)
-        .child(nav)
         .into_any_element()
 }
 

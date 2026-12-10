@@ -166,19 +166,6 @@ pub fn render(
                     .ok();
             },
         ))
-        .child(
-            div()
-                .text_xs()
-                .text_color(theme::color(theme::MUTED))
-                .child(format!(
-                    "Drag the track. {} total, {} free on the phone. Range {} to {} MB in {} MB steps.",
-                    format::bytes(app.app_state.device_total_bytes),
-                    format::bytes(snapshot.device_free_bytes),
-                    snapshot.min_memory_mb,
-                    snapshot.max_memory_mb,
-                    snapshot.memory_step_mb
-                )),
-        )
         .when_some(
             config::memory_warning(snapshot.device_free_bytes, memory),
             |d, warning| {
@@ -356,7 +343,7 @@ pub fn render(
         content.into_any_element(),
         danger.into_any_element(),
     ];
-    let page = scroll(name, save, back, sections, cx);
+    let page = scroll(name, save, back, sections, app.config_scroll.clone(), cx);
     if app.confirm_discard {
         discard_overlay(page, cx)
     } else {
@@ -439,16 +426,16 @@ fn scroll(
     save: AnyElement,
     back: AnyElement,
     sections: Vec<AnyElement>,
+    scroll_handle: gpui::ScrollHandle,
     cx: &mut gpui::Context<HorizonApp>,
 ) -> AnyElement {
-    let scroll = !crate::components::slider_touch_active();
     let mut body = div()
         .id("config-scroll")
         .flex_1()
         .on_click(cx.listener(|this, _, _, cx| this.tap_background(cx)))
-
+        .track_scroll(&scroll_handle)
         .min_h(px(0.0))
-        .when(scroll, |d| d.overflow_y_scroll())
+        .overflow_y_scroll()
         .flex()
         .flex_col()
         .gap(px(theme::GAP))

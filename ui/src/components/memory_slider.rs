@@ -11,12 +11,6 @@ use crate::theme;
 thread_local! {
     /// The slider currently owning the touch contact. This survives re-renders.
     static CLAIMED_SLIDER: Cell<Option<&'static str>> = const { Cell::new(None) };
-    /// True while a finger is on a slider, so the parent can stop scrolling.
-    static SLIDER_ACTIVE: Cell<bool> = const { Cell::new(false) };
-}
-
-pub fn slider_touch_active() -> bool {
-    SLIDER_ACTIVE.with(|active| active.get())
 }
 
 fn snapped(ratio: f32, min: i32, max: i32, step: i32) -> i32 {
@@ -164,7 +158,6 @@ pub fn memory_slider(
                                             16.0,
                                         ) {
                                             CLAIMED_SLIDER.with(|claimed| claimed.set(Some(id)));
-                                            SLIDER_ACTIVE.with(|active| active.set(true));
                                             window.prevent_default();
                                             cx.stop_propagation();
                                             on_change(
@@ -200,7 +193,6 @@ pub fn memory_slider(
                                                 claimed.set(None);
                                             }
                                         });
-                                        SLIDER_ACTIVE.with(|active| active.set(false));
                                         cx.refresh_windows();
                                     }
                                     TouchPhase::Moved => {}

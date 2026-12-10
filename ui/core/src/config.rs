@@ -22,6 +22,30 @@ pub struct ConfigDraft {
     pub require_pack: bool,
 }
 
+impl Default for ConfigDraft {
+    fn default() -> Self {
+        Self {
+            world_name: "world".into(),
+            seed: String::new(),
+            mode: "survival".into(),
+            difficulty: "normal".into(),
+            hardcore: false,
+            motd: String::new(),
+            port: 25565,
+            max_players: 20,
+            online_mode: false,
+            whitelist: true,
+            idle_stop_minutes: 0,
+            view_distance: 10,
+            simulation_distance: 10,
+            low_memory: false,
+            memory_mb: 2048,
+            pack_url: String::new(),
+            require_pack: false,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigSnapshot {
@@ -64,8 +88,8 @@ pub fn validate_port(port: i32, used: &[i32]) -> Option<String> {
 }
 
 pub fn clamp_memory(mb: i32, limits: &Limits) -> i32 {
-    let stepped = ((mb + limits.memory_step_mb / 2) / limits.memory_step_mb)
-        * limits.memory_step_mb;
+    let stepped =
+        ((mb + limits.memory_step_mb / 2) / limits.memory_step_mb) * limits.memory_step_mb;
     stepped.clamp(limits.min_memory_mb, limits.max_memory_mb)
 }
 
@@ -157,6 +181,18 @@ mod tests {
     #[test]
     fn a_normal_draft_has_no_errors() {
         assert!(validate(&draft(), &limits()).is_empty());
+    }
+
+    #[test]
+    fn creation_defaults_validate_and_serialize_for_the_bridge() {
+        let mut defaults = ConfigDraft::default();
+        defaults.memory_mb = 2048;
+        assert!(validate(&defaults, &limits()).is_empty());
+        let json = serde_json::to_value(&defaults).unwrap();
+        assert_eq!(json["worldName"], "world");
+        assert_eq!(json["maxPlayers"], 20);
+        assert_eq!(json["memoryMb"], 2048);
+        assert!(json.get("packUrl").is_some());
     }
 
     #[test]

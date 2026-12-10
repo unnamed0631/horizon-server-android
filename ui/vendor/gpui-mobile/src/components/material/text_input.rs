@@ -177,6 +177,7 @@ impl<V: 'static> TextInput<V> {
         };
 
         let border_width = if self.focused { 2.0 } else { 1.0 };
+        let tap_id = ElementId::Name(format!("{:?}-tap", self.id).into());
 
         let mut field = div().id(self.id).flex().flex_col().gap_1().w_full();
 
@@ -192,6 +193,7 @@ impl<V: 'static> TextInput<V> {
 
         // Input container
         let mut input_box = div()
+            .id(tap_id)
             .px_3()
             .py_2()
             .rounded_md()
@@ -237,6 +239,10 @@ impl<V: 'static> TextInput<V> {
 
         input_box = input_box.child(text_row);
 
+        // A tap on a field is not a tap on the page behind it: do not let the
+        // parent scroll view's background handler blur the field again.
+        let stop_tap = self.on_tap_simple.is_some() || self.on_tap.is_some();
+
         // Wire up tap handler — prefer on_tap_simple (no entity lease) over on_tap
         if let Some(handler) = self.on_tap_simple {
             let handler_clone = handler.clone();
@@ -256,6 +262,9 @@ impl<V: 'static> TextInput<V> {
                     (on_tap_clone)(this, event, window, cx);
                 }),
             );
+        }
+        if stop_tap {
+            input_box = input_box.on_click(|_: &gpui::ClickEvent, _, cx| cx.stop_propagation());
         }
 
         field = field.child(input_box);

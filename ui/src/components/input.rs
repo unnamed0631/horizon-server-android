@@ -7,7 +7,6 @@ use crate::theme;
 thread_local! {
     static PENDING: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     static TAPPED: std::cell::Cell<Option<crate::app::FieldId>> = const { std::cell::Cell::new(None) };
-    static TOUCH_STARTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 pub fn request_focus(field: crate::app::FieldId) {
@@ -17,14 +16,6 @@ pub fn request_focus(field: crate::app::FieldId) {
 
 pub fn take_tapped() -> Option<crate::app::FieldId> {
     TAPPED.with(|tapped| tapped.take())
-}
-
-pub fn mark_touch_started() {
-    TOUCH_STARTED.with(|started| started.set(true));
-}
-
-pub fn take_touch_started() -> bool {
-    TOUCH_STARTED.with(|started| started.replace(false))
 }
 
 pub fn install_text_callback() {

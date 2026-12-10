@@ -1,5 +1,6 @@
 use gpui::{div, prelude::*, px, AnyElement, IntoElement, Window};
 
+use horizon_core::format;
 use horizon_core::model::ServerCard;
 use horizon_core::nav::{Route, ServerTab};
 use horizon_core::servers::filtered_servers;
@@ -7,8 +8,8 @@ use horizon_core::status;
 
 use crate::app::HorizonApp;
 use crate::components::{
-    button, card, empty_state, icon_button, icons::icon, main_nav, server_icon, skeleton_card,
-    ButtonKind, Icon, IconButtonTone, MainTab, ToastKind,
+    button, card, empty_state, icon_button, section_label, server_icon, skeleton_card, ButtonKind,
+    Icon, IconButtonTone,
 };
 use crate::theme;
 
@@ -22,22 +23,6 @@ pub fn render(
         .cloned()
         .collect();
     let wide = window.viewport_size().width.as_f32() >= 620.0;
-
-    let nav_entity = cx.entity().downgrade();
-    let add_entity = cx.entity().downgrade();
-    let nav = main_nav(
-        MainTab::Servers,
-        move |tab, _window, cx| {
-            nav_entity
-                .update(cx, |this, cx| this.switch_main_tab(tab, cx))
-                .ok();
-        },
-        move |_window, cx| {
-            add_entity
-                .update(cx, |this, cx| this.go(Route::NewServer, cx))
-                .ok();
-        },
-    );
 
     let list = list_body(app, servers.clone(), wide, window, cx);
 
@@ -63,9 +48,14 @@ pub fn render(
                             .border_color(theme::alpha(theme::BORDER, 0.55))
                             .child(list),
                     )
-                    .child(div().flex_1().min_w(px(0.0)).p(px(theme::MARGIN)).child(detail)),
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .p(px(theme::MARGIN))
+                            .child(detail),
+                    ),
             )
-            .child(nav)
             .into_any_element();
     }
 
@@ -75,71 +65,10 @@ pub fn render(
         .size_full()
         .child(home_header(app, cx))
         .child(list)
-        .child(nav)
         .into_any_element()
 }
 
-fn home_header(app: &mut HorizonApp, cx: &mut gpui::Context<HorizonApp>) -> AnyElement {
-    let network = match app.app_state.network.as_str() {
-        "lan" => "LAN",
-        "vpn" => "VPN",
-        _ => "Off",
-    };
-    let copy_address = app.app_state.lan_address.clone();
-    let pill = div()
-        .id("network-pill")
-        .aria_label("Copy LAN address")
-        .h(px(44.0))
-        .px_3()
-        .flex()
-        .items_center()
-        .gap_2()
-        .rounded_full()
-        .bg(theme::color(theme::SURFACE))
-        .border_1()
-        .border_color(theme::alpha(theme::BORDER, 0.9))
-        .active(|style| style.opacity(0.7))
-        .child(icon(Icon::Globe, theme::color(theme::TEXT), 18.0))
-        .child(
-            div()
-                .text_sm()
-                .font_weight(gpui::FontWeight::MEDIUM)
-                .text_color(theme::color(theme::TEXT))
-                .child(network),
-        )
-        .child(icon(Icon::ChevronDown, theme::color(theme::MUTED), 16.0))
-        .on_click(cx.listener(move |this, _, _, cx| {
-            if !copy_address.is_empty() {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string(copy_address.clone()));
-                this.notify_toast("Address copied", ToastKind::Done);
-            }
-            let _ = gpui_mobile::packages::vibration::haptic_feedback(
-                gpui_mobile::packages::vibration::HapticFeedback::Selection,
-            );
-            cx.refresh_windows();
-        }));
-
-    let discord = div()
-        .id("discord")
-        .aria_label("Discord")
-        .size(px(48.0))
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded_full()
-        .bg(theme::color(theme::SURFACE))
-        .border_1()
-        .border_color(theme::alpha(theme::BORDER, 0.9))
-        .active(|style| style.opacity(0.7))
-        .child(icon(Icon::Discord, theme::color(theme::TEXT), 24.0))
-        .on_click(cx.listener(|_this, _, _, _cx| {
-            let _ = gpui_mobile::packages::vibration::haptic_feedback(
-                gpui_mobile::packages::vibration::HapticFeedback::Selection,
-            );
-            let _ = gpui_mobile::packages::url_launcher::launch_url("https://discord.gg/playhorizon");
-        }));
-
+fn home_header(_app: &mut HorizonApp, _cx: &mut gpui::Context<HorizonApp>) -> AnyElement {
     div()
         .w_full()
         .flex_shrink_0()
@@ -149,7 +78,6 @@ fn home_header(app: &mut HorizonApp, cx: &mut gpui::Context<HorizonApp>) -> AnyE
         .flex()
         .flex_row()
         .items_center()
-        .gap_3()
         .child(
             div()
                 .flex_1()
@@ -161,8 +89,6 @@ fn home_header(app: &mut HorizonApp, cx: &mut gpui::Context<HorizonApp>) -> AnyE
                 .truncate()
                 .child("horizon"),
         )
-        .child(pill)
-        .child(discord)
         .into_any_element()
 }
 
@@ -178,7 +104,6 @@ fn list_body(
         .flex_1()
         .on_click(cx.listener(|this, _, _, cx| this.tap_background(cx)))
         .min_h(px(0.0))
-        .h_full()
         .overflow_y_scroll()
         .flex()
         .flex_col()
@@ -187,31 +112,108 @@ fn list_body(
         .pt_1()
         .pb(px(24.0));
 
-    if !app.app_state.installed && !app.app_state.installing {
-        body = body.child(
-            card()
+    if app.loaded && !app.app_state.installed {
+        let installing = app.app_state.installing;
+        let version = app.app_state.selected_version.clone();
+        let download_bytes = app
+            .app_state
+            .versions
+            .iter()
+            .find(|entry| entry.id == version)
+            .map(|entry| entry.download_bytes)
+            .unwrap_or(0);
+        let mut setup = card()
+            .child(section_label("GAME FILES"))
+            .child(
+                div()
+                    .text_size(px(18.0))
+                    .font_family(theme::DISPLAY)
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(if installing {
+                        "Downloading".to_string()
+                    } else {
+                        "Not installed".to_string()
+                    }),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme::color(theme::MUTED))
+                    .child(if installing {
+                        app.app_state.setup_status.clone()
+                    } else {
+                        format!(
+                            "Version {version}, {} download. One copy is shared by every server.",
+                            format::bytes(download_bytes)
+                        )
+                    }),
+            );
+        if installing {
+            let progress = app.app_state.setup_progress;
+            setup = setup
                 .child(
                     div()
                         .text_sm()
-                        .text_color(theme::color(theme::MUTED))
-                        .child("Game files are not installed yet."),
+                        .text_color(theme::color(theme::WARN_TEXT))
+                        .child(if progress >= 0 {
+                            format!("{progress}%")
+                        } else {
+                            "Working".to_string()
+                        }),
                 )
                 .child(
-                    button("servers-settings", "Open settings", ButtonKind::Secondary)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.switch_main(Route::Settings, cx);
+                    button("servers-cancel-setup", "Cancel", ButtonKind::Danger)
+                        .full()
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.run_action("cancelSetup", serde_json::json!({}), window, cx);
                         }))
                         .into_any(),
-                ),
-        );
+                );
+        } else {
+            setup = setup.child(
+                button(
+                    "servers-download-files",
+                    "Download game files",
+                    ButtonKind::Primary,
+                )
+                .full()
+                .disabled(app.busy.contains("downloadGameFiles"))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    let version = this.app_state.selected_version.clone();
+                    this.run_action(
+                        "downloadGameFiles",
+                        serde_json::json!({ "version": version }),
+                        window,
+                        cx,
+                    );
+                }))
+                .into_any(),
+            );
+            if !app.app_state.setup_error.is_empty() {
+                setup = setup
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(theme::color(theme::BAD_TEXT))
+                            .child(app.app_state.setup_error.clone()),
+                    )
+                    .child(
+                        button("servers-retry-setup", "Retry", ButtonKind::Secondary)
+                            .full()
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.run_action("retrySetup", serde_json::json!({}), window, cx);
+                            }))
+                            .into_any(),
+                    );
+            }
+        }
+        body = body.child(setup);
     }
 
     if !app.loaded {
-        body = body
-            .child(skeleton_card())
-            .child(skeleton_card());
+        body = body.child(skeleton_card()).child(skeleton_card());
     } else {
-        if servers.is_empty() && !app.app_state.installing {
+        if servers.is_empty() && !app.app_state.installing && app.app_state.installed {
             body = body.child(empty_state(
                 "No servers yet",
                 "Create one to start playing.",
@@ -444,8 +446,12 @@ fn wide_detail(
             .into_any_element();
     };
     let Some(state) = servers.iter().find(|server| server.slug == slug).cloned() else {
-        return empty_state("Server not found", "Pick another server from the list.", None)
-            .into_any_element();
+        return empty_state(
+            "Server not found",
+            "Pick another server from the list.",
+            None,
+        )
+        .into_any_element();
     };
 
     let open_slug = state.slug.clone();
@@ -533,16 +539,13 @@ fn wide_detail(
                 .flex_row()
                 .items_center()
                 .gap_3()
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(theme::color(theme::TEXT))
-                        .child(if state.players >= 0 {
-                            format!("Players {} / {}", state.players, state.max_players)
-                        } else {
-                            "Players -".into()
-                        }),
-                )
+                .child(div().text_sm().text_color(theme::color(theme::TEXT)).child(
+                    if state.players >= 0 {
+                        format!("Players {} / {}", state.players, state.max_players)
+                    } else {
+                        "Players -".into()
+                    },
+                ))
                 .child(
                     div()
                         .text_sm()

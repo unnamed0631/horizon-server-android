@@ -12,13 +12,13 @@ use horizon_core::config::{ConfigDraft, ConfigSnapshot};
 use horizon_core::files::{DirListing, FileText};
 use horizon_core::logs::LogBuffer;
 use horizon_core::model::{AppState, LogBatch, MetricsSnapshot, ServerState, StorageSnapshot};
-use horizon_core::servers::ServerSort;
-use std::time::Instant;
 use horizon_core::mods::{InstalledMod, ModResult};
 use horizon_core::nav::{BackAction, Nav, Route, ServerTab};
+use horizon_core::servers::ServerSort;
+use std::time::Instant;
 
 use crate::components::input;
-use crate::components::{Toast, ToastKind};
+use crate::components::{main_nav, server_nav, MainTab, Toast, ToastKind};
 use crate::theme;
 
 pub const TICK: std::time::Duration = std::time::Duration::from_millis(500);
@@ -30,6 +30,14 @@ pub enum FieldId {
     CreateName,
     CreatePort,
     CreateMemory,
+    CreateWorld,
+    CreateSeed,
+    CreateMotd,
+    CreatePlayers,
+    CreateIdle,
+    CreateView,
+    CreateSim,
+    CreatePackUrl,
     ConsoleCommand,
     ConfigName,
     ConfigWorld,
@@ -68,6 +76,10 @@ impl FieldId {
         match self {
             FieldId::CreatePort
             | FieldId::CreateMemory
+            | FieldId::CreatePlayers
+            | FieldId::CreateIdle
+            | FieldId::CreateView
+            | FieldId::CreateSim
             | FieldId::ConfigPort
             | FieldId::ConfigIdle
             | FieldId::ConfigPlayers
@@ -90,6 +102,14 @@ impl Default for Fields {
             FieldId::CreateName,
             FieldId::CreatePort,
             FieldId::CreateMemory,
+            FieldId::CreateWorld,
+            FieldId::CreateSeed,
+            FieldId::CreateMotd,
+            FieldId::CreatePlayers,
+            FieldId::CreateIdle,
+            FieldId::CreateView,
+            FieldId::CreateSim,
+            FieldId::CreatePackUrl,
             FieldId::ConsoleCommand,
             FieldId::ConfigName,
             FieldId::ConfigWorld,
@@ -141,6 +161,9 @@ impl Fields {
     }
 
     pub fn blur(&mut self) {
+        if self.focused.is_none() {
+            return;
+        }
         self.focused = None;
         gpui_mobile::hide_keyboard();
         gpui_mobile::set_text_input_callback(None);
@@ -215,10 +238,13 @@ pub struct HorizonApp {
     pub log_follow: bool,
     pub log_rearm: bool,
     pub log_scroll: ScrollHandle,
+    pub config_scroll: ScrollHandle,
+    pub create_scroll: ScrollHandle,
     pub metrics: Option<MetricsSnapshot>,
     pub storage: Option<StorageSnapshot>,
     pub log_slug: Option<String>,
     pub create_memory_mb: i32,
+    pub create_draft: ConfigDraft,
     pub delete_target: Option<String>,
     pub config: Option<ConfigSnapshot>,
     pub config_draft: Option<ConfigDraft>,
@@ -247,6 +273,8 @@ pub struct HorizonApp {
     pub mod_source: String,
     pub mod_kind: String,
     pub mod_offset: i32,
+    pub mod_generation: u64,
+    pub mod_details: Option<ModResult>,
     pub mod_loaded_slug: Option<String>,
     pub loaded: bool,
     pub last_refresh: Option<Instant>,
@@ -292,10 +320,16 @@ impl HorizonApp {
             log_follow: true,
             log_rearm: false,
             log_scroll: ScrollHandle::new(),
+            config_scroll: ScrollHandle::new(),
+            create_scroll: ScrollHandle::new(),
             metrics: None,
             storage: None,
             log_slug: None,
             create_memory_mb: default_memory_mb,
+            create_draft: ConfigDraft {
+                memory_mb: default_memory_mb,
+                ..ConfigDraft::default()
+            },
             delete_target: None,
             config: None,
             config_draft: None,
@@ -324,6 +358,8 @@ impl HorizonApp {
             mod_source: "horizon".into(),
             mod_kind: "mod".into(),
             mod_offset: 0,
+            mod_generation: 0,
+            mod_details: None,
             mod_loaded_slug: None,
             loaded,
             last_refresh: None,
@@ -398,6 +434,7 @@ impl HorizonApp {
                         if matches!(method, "installMod" | "removeMod" | "importMod") {
                             this.mod_loaded_slug = None;
                             this.mod_loading = false;
+                            this.mod_details = None;
                             this.load_mods(window, cx);
                         }
                         if method == "installMod" {
@@ -676,6 +713,8 @@ impl HorizonApp {
             return;
         }
         self.mod_loading = true;
+        self.mod_generation = self.mod_generation.wrapping_add(1);
+        let generation = self.mod_generation;
         let backend = self.backend.clone();
         let query = self.fields.text(FieldId::ModQuery).trim().to_string();
         let source = self.mod_source.clone();
@@ -695,6 +734,9 @@ impl HorizonApp {
                 })
                 .await;
             this.update_in(cx, |this, window, cx| {
+                if generation != this.mod_generation {
+                    return;
+                }
                 this.mod_loading = false;
                 match installed {
                     Ok(list) => {
@@ -828,12 +870,34 @@ impl HorizonApp {
     pub fn go(&mut self, route: Route, cx: &mut Context<Self>) {
         self.fields.blur();
         if matches!(route, Route::NewServer) {
+            let port = (25565 + self.app_state.servers.len()).to_string();
             self.fields.set(FieldId::CreateName, "My server");
-            self.fields.set(
-                FieldId::CreatePort,
-                (25565 + self.app_state.servers.len()).to_string(),
-            );
+            self.fields.set(FieldId::CreatePort, port.clone());
+            self.fields.set(FieldId::CreateWorld, "world");
+            self.fields.set(FieldId::CreateSeed, "");
+            self.fields.set(FieldId::CreateMotd, "");
+            self.fields.set(FieldId::CreatePlayers, "20");
+            self.fields.set(FieldId::CreateIdle, "0");
+            self.fields.set(FieldId::CreateView, "10");
+            self.fields.set(FieldId::CreateSim, "10");
+            self.fields.set(FieldId::CreatePackUrl, "");
             self.create_memory_mb = self.app_state.default_memory_mb;
+            self.create_draft = ConfigDraft {
+                port: port.parse().unwrap_or(25565),
+                memory_mb: self.create_memory_mb,
+                ..ConfigDraft::default()
+            };
+            self.create_scroll = ScrollHandle::new();
+        }
+        if matches!(route, Route::Config { .. }) {
+            self.config_scroll = ScrollHandle::new();
+        }
+        if matches!(route, Route::Mods { .. }) {
+            self.fields.set(FieldId::ModQuery, "");
+            self.mod_source = "horizon".into();
+            self.mod_kind = "mod".into();
+            self.mod_offset = 0;
+            self.mod_error = None;
         }
         self.nav.push(route);
         self.log_buffer.clear();
@@ -851,6 +915,7 @@ impl HorizonApp {
         self.dir = None;
         self.file_menu = None;
         self.mod_loaded_slug = None;
+        self.mod_details = None;
         cx.notify();
     }
 
@@ -878,10 +943,22 @@ impl HorizonApp {
         self.dir = None;
         self.file_menu = None;
         self.mod_loaded_slug = None;
+        self.mod_details = None;
         cx.notify();
     }
 
     pub fn switch_main_tab(&mut self, tab: crate::components::MainTab, cx: &mut Context<Self>) {
+        let target = match tab {
+            crate::components::MainTab::Servers => Some(Route::Servers),
+            crate::components::MainTab::Files => Some(Route::FilesRoot),
+            crate::components::MainTab::Settings => Some(Route::Settings),
+            crate::components::MainTab::Console => None,
+        };
+        if let Some(target) = target {
+            if self.nav.current() == &target {
+                return;
+            }
+        }
         match tab {
             crate::components::MainTab::Servers => self.switch_main(Route::Servers, cx),
             crate::components::MainTab::Files => self.switch_main(Route::FilesRoot, cx),
@@ -890,16 +967,29 @@ impl HorizonApp {
                 let slug = self
                     .selected_server
                     .clone()
-                    .filter(|slug| self.app_state.servers.iter().any(|server| &server.slug == slug))
-                    .or_else(|| self.app_state.servers.first().map(|server| server.slug.clone()));
+                    .filter(|slug| {
+                        self.app_state
+                            .servers
+                            .iter()
+                            .any(|server| &server.slug == slug)
+                    })
+                    .or_else(|| {
+                        self.app_state
+                            .servers
+                            .first()
+                            .map(|server| server.slug.clone())
+                    });
                 match slug {
-                    Some(slug) => self.go(
-                        Route::Server {
-                            slug,
+                    Some(slug) => {
+                        let target = Route::Server {
+                            slug: slug.clone(),
                             tab: ServerTab::Console,
-                        },
-                        cx,
-                    ),
+                        };
+                        if self.nav.current() == &target {
+                            return;
+                        }
+                        self.go(target, cx);
+                    }
                     None => {
                         self.notify_toast("Create a server first", ToastKind::Info);
                         self.switch_main(Route::Servers, cx);
@@ -909,11 +999,75 @@ impl HorizonApp {
         }
     }
 
+    fn bottom_nav(
+        &mut self,
+        route: &Route,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui::AnyElement> {
+        match route {
+            Route::Servers | Route::FilesRoot | Route::Settings => {
+                let selected = match route {
+                    Route::FilesRoot => MainTab::Files,
+                    Route::Settings => MainTab::Settings,
+                    _ => MainTab::Servers,
+                };
+                let nav_entity = cx.entity().downgrade();
+                let add_entity = cx.entity().downgrade();
+                Some(
+                    main_nav(
+                        selected,
+                        move |tab, _window, cx| {
+                            nav_entity
+                                .update(cx, |this, cx| this.switch_main_tab(tab, cx))
+                                .ok();
+                        },
+                        move |_window, cx| {
+                            add_entity
+                                .update(cx, |this, cx| this.go(Route::NewServer, cx))
+                                .ok();
+                        },
+                    )
+                    .into_any_element(),
+                )
+            }
+            Route::Server { slug, tab } => {
+                let nav_entity = cx.entity().downgrade();
+                let nav_slug = slug.clone();
+                let tab = *tab;
+                let _ = window;
+                Some(
+                    server_nav(tab, move |selected, window, cx| {
+                        let slug = nav_slug.clone();
+                        nav_entity
+                            .update(cx, |this, cx| {
+                                this.nav.replace(Route::Server {
+                                    slug,
+                                    tab: selected,
+                                });
+                                this.log_follow = true;
+                                this.log_rearm = true;
+                                this.refresh_now(window, cx);
+                                cx.notify();
+                            })
+                            .ok();
+                    })
+                    .into_any_element(),
+                )
+            }
+            _ => None,
+        }
+    }
+
     pub fn back(&mut self, cx: &mut Context<Self>) -> bool {
         self.handle_back(cx)
     }
 
     fn handle_back(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.mod_details.take().is_some() {
+            cx.notify();
+            return true;
+        }
         if self.fields.focused.is_some() {
             self.fields.blur();
             cx.notify();
@@ -1117,14 +1271,11 @@ impl Render for HorizonApp {
         }
         let events = input::drain_pending();
         self.fields.drain(events);
-        let touched = input::take_touch_started();
         if let Some(field) = input::take_tapped() {
             if field.is_config() {
                 self.config_dirty = true;
             }
             self.fields.focus(field);
-        } else if touched && self.fields.focused.is_some() {
-            self.fields.blur();
         }
         if self
             .toast
@@ -1181,6 +1332,7 @@ impl Render for HorizonApp {
                     element.opacity(eased).pt(px(12.0 * (1.0 - eased)))
                 },
             );
+        let nav = self.bottom_nav(&route, window, cx);
 
         let toast = self.toast.clone();
         let toast_serial = self.toast_serial;
@@ -1328,22 +1480,7 @@ impl Render for HorizonApp {
                 )
             })
             .child(body)
-            .child(
-                gpui::canvas(
-                    |_, _, _| (),
-                    |_, _, window, _| {
-                        window.on_mouse_event(
-                            |event: &gpui::TouchDragEvent, phase, _, _| {
-                                if phase.bubble() && event.phase == gpui::TouchPhase::Started {
-                                    input::mark_touch_started();
-                                }
-                            },
-                        );
-                    },
-                )
-                .absolute()
-                .size_full(),
-            )
+            .when_some(nav, |d, nav| d.child(nav))
             .when_some(toast_element, |d, toast| d.child(toast))
     }
 }

@@ -7,8 +7,8 @@ use horizon_core::nav::Route;
 
 use crate::app::{FieldId, HorizonApp};
 use crate::components::{
-    button, empty_state, icon_button, icons::icon, main_nav, request_focus, search_theme,
-    skeleton_card, ButtonKind, Icon, IconButtonTone, MainTab,
+    button, empty_state, icon_button, icons::icon, request_focus, search_theme, skeleton_card,
+    ButtonKind, Icon, IconButtonTone,
 };
 use crate::theme;
 
@@ -33,22 +33,6 @@ pub fn render(
         })
         .cloned()
         .collect();
-
-    let nav_entity = cx.entity().downgrade();
-    let add_entity = cx.entity().downgrade();
-    let nav = main_nav(
-        MainTab::Files,
-        move |tab, _window, cx| {
-            nav_entity
-                .update(cx, |this, cx| this.switch_main_tab(tab, cx))
-                .ok();
-        },
-        move |_window, cx| {
-            add_entity
-                .update(cx, |this, cx| this.go(Route::NewServer, cx))
-                .ok();
-        },
-    );
 
     let mut list = div()
         .id("files-home-scroll")
@@ -131,10 +115,14 @@ pub fn render(
                         .text_color(theme::color(theme::ACCENT))
                         .child("Home"),
                 )
-                .child(div().h(px(1.0)).w_full().bg(theme::alpha(theme::BORDER, 0.8))),
+                .child(
+                    div()
+                        .h(px(1.0))
+                        .w_full()
+                        .bg(theme::alpha(theme::BORDER, 0.8)),
+                ),
         )
         .child(list)
-        .child(nav)
         .into_any_element()
 }
 

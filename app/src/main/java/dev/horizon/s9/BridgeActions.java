@@ -13,8 +13,20 @@ final class BridgeActions {
                 String name = args.getString("name");
                 int port = args.optInt("port", Servers.suggestedPort(c));
                 int memory = args.optInt("memoryMb", Memory.defaultMb(c));
+                String world = args.optString("world", "world");
+                JSONObject config = args.optJSONObject("config");
                 String slug = Servers.unique(c, Servers.slugify(name));
-                Setup.createServer(c, slug, name, port, Servers.suggestedPanelPort(c), "world", memory);
+                Setup.createServer(c, slug, name, port, Servers.suggestedPanelPort(c), world, memory);
+                if (config != null) {
+                    try {
+                        config.put("port", port);
+                        config.put("memoryMb", memory);
+                        ConfigWriter.save(c, slug, config);
+                    } catch (Exception e) {
+                        Servers.delete(c, slug);
+                        throw e;
+                    }
+                }
                 return json("slug", slug);
             }
             case "renameServer":
