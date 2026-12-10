@@ -546,8 +546,8 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
 - `cargo test -p horizon-core`: 39 passed, 0 failed.
 - `./build.sh`: `libhorizon_ui.so` compiled from source (release; 7m52s first build, 54.93s
   incremental) and `assembleDebug` succeeded.
-- APK `horizon-server-0.11.1-debug.apk`: 51,726,137 bytes,
-  sha256 `32a2b2c0a67dc0db8b0e477439120b6b4325803eb169b5ed1b28267baf5a28fa`.
+- APK `horizon-server-0.11.1-debug.apk`: 51,878,901 bytes,
+  sha256 `bab0b059b22ab93bfef5cbf9b4035ed34ef756fec69c8911b8b994d04efbe3d2`.
 - `aapt2 dump badging`: `versionCode='12' versionName='0.11.1'`, `dev.horizon.s9`.
 - Native libraries in the APK: `libhorizon-engine.so`, `libhorizon-port.so`,
   `libhorizon-server.so`, `libhorizon_ui.so`. No `libsunrise-*`, no `libgpui_mobile.so`, and no
@@ -568,6 +568,11 @@ Worktree `../horizon-migration`, branch `feat/horizon-engine`, based on `bd10a6f
   `panel.bind`, ...). `BridgeJson.config` already returned all of them.
 - `Mods.payload` adds `blocked` from `Catalog.support(project) == Catalog.Support.NO`. The UI
   deserializes it with a default, so an older payload still parses.
+- `Install.java` keeps the registry's own `.hmod` file name and deletes the previous file of
+  the same project before copying. The engine orders content mods by file name, and that order
+  assigns the registry IDs; renaming `<id>-<version>.hmod` to `<id>.hmod` could reorder a
+  multi-mod server and produce the "Content registry mismatch" join error even when both sides
+  had the same mods.
 The automatic legacy-data migration (rewriting an old `server.toml` and repairing its resources
 symlink) was removed at the user's request: the app was reinstalled cleanly, so no old app data
 is involved and `Servers.java` is back to the Horizon baseline. The engine/config/status layer

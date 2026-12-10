@@ -98,7 +98,15 @@ final class Install {
             File dest = new File(Bin.serverDir(c, slug), "horizon-mods");
             //noinspection ResultOfMethodCallIgnored
             dest.mkdirs();
-            File target = new File(dest, project.id + ".hmod");
+            // Keep the registry's own file name. The engine loads content mods in file-name
+            // order, so renaming <id>-<version>.hmod to <id>.hmod can reorder the registries
+            // and make the server's content identity differ from the PC client's.
+            String name = jar.getName();
+            if (!name.toLowerCase(Locale.ROOT).endsWith(".hmod")) {
+                name = project.id + ".hmod";
+            }
+            File target = new File(dest, name);
+            removePrevious(c, slug, project);
             copy(jar, target);
             ModList.setEnabled(ModList.file(c, slug), project.id, true);
             path = "horizon-mods/" + target.getName();
@@ -154,6 +162,22 @@ final class Install {
         jar.delete();
     }
 
+    /**
+     * Deletes the previous file/folder for a Horizon mod before installing another version.
+     * One copy per mod keeps the engine's file-name order and registry IDs stable.
+     */
+    private static void removePrevious(Context c, String slug, Catalog.Project project) {
+        for (Installed.Record record : Installed.load(c, slug)) {
+            if (!record.id.equals(project.id)
+                    || !record.source.equalsIgnoreCase(project.source.name())) {
+                continue;
+            }
+            if (record.path != null && record.path.startsWith("horizon-mods/")) {
+                deleteTree(new File(Bin.serverDir(c, slug), record.path));
+            }
+        }
+    }
+
     /** A Horizon `.hpack`: the mods it lists, each checked against the registry's index. */
     private static String installModpack(Context c, String slug, File pack,
                                          List<Catalog.Project> registry,
@@ -185,7 +209,10 @@ final class Install {
             File dest = new File(Bin.serverDir(c, slug), "horizon-mods");
             //noinspection ResultOfMethodCallIgnored
             dest.mkdirs();
-            copy(jar, new File(dest, id + ".hmod"));
+            String name = jar.getName();
+            if (!name.toLowerCase(Locale.ROOT).endsWith(".hmod")) name = id + ".hmod";
+            removePrevious(c, slug, project);
+            copy(jar, new File(dest, name));
             ModList.setEnabled(ModList.file(c, slug), id, true);
             //noinspection ResultOfMethodCallIgnored
             jar.delete();
