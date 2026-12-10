@@ -579,9 +579,25 @@ symlink) was removed at the user's request: the app was reinstalled cleanly, so 
 is involved and `Servers.java` is back to the Horizon baseline. The engine/config/status layer
 still comes from `bd10a6f`; only the fresh-install path is supported.
 
+### Client-generation finding
+
+The test PC has Horizon `Nightly 2026-11-07 · 2ebf00a` (from `horizon-client --launch-api`), not
+the 0.11.0 client. The server and the client both have `mcwfences-1.0.1.hmod` with the same
+SHA-256 (`2613024a492f3a566eedd94c5218876271ded4506871e97a5f4474cf7932ee4b`) and it is enabled
+(`mod.mcwfences:true`), yet the server still disconnects with the content-registry mismatch.
+
+The engine is the Horizon **`1d63e0a`** generation (the commit the content mod was carried to).
+`2ebf00a` is **68 commits ahead** of `1d63e0a`; the compare range changes
+`crates/horizon-client/src/game/native_hooks.rs`, so the prepared registry/native components
+differ. The matching client is built from `1d63e0a` (or the matching 0.11.0 release); this is
+the §4 smoke-test condition. A nightly or 0.12/Sunrise client cannot join this server even with
+identical content-mod files. A clean `1d63e0a` worktree and client build command are in the
+README.
+
 ### Remaining device-only work
 
-1. Stock `Horizon-Server-0.11.0.apk` + Horizon PC client smoke test (§4).
+1. Stock `Horizon-Server-0.11.0.apk` + matching **Horizon 0.11.0** PC client (not a nightly)
+   smoke test (§4).
 2. Test matrix on an arm64 phone (§10): fresh install; create/start/stop; status, config, backups
    and console; LAN pack URL; join from the PC client; Macaw's trapdoors 1.1.5; enabling and
    disabling it through `horizon-mods.txt`.

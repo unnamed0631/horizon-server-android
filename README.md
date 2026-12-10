@@ -58,8 +58,20 @@ differs, it is a local build or another copy: keep exactly one `mcwfences` conte
 server's file over, and restart the client. Content mods are off by default; check that
 `horizon-mods.txt` contains `mod.mcwfences:true`.
 
-Also check that the client is the matching **0.11** generation: a 0.12/Sunrise client has a
-different `facts.json`/`registries.json` and will reject the same `.hmod`.
+The engine in this APK is the Horizon **`1d63e0a`** generation. The PC client must be built
+from the same commit (or the matching 0.11.0 client). A nightly client is not that: the title
+screen or `horizon-client --launch-api` shows something like
+`Nightly 2026-11-07 · 2ebf00a`, which is **68 commits ahead** of `1d63e0a` and changes
+`native_hooks.rs`. Its prepared tables/native components differ, so it rejects the same `.hmod`
+even when the file hash matches. A 0.12/Sunrise client is also incompatible.
+
+```sh
+git clone https://github.com/horizon-rust/horizon.git
+cd horizon
+git checkout 1d63e0a5a37a7a708eb0b32b49bf0dfeb28ed8a9
+cargo build --release -p horizon-client --bin horizon-client
+# run it with the same --game-dir and --resources as the server's 26.3 prepared files
+```
 
 ## Build
 
