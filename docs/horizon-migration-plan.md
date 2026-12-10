@@ -606,6 +606,20 @@ same source. For a fork or nightly, [cross-version.md](cross-version.md) documen
 - an experimental server patch that accepts a mismatch and logs it,
 - why a bypass is not registry translation and must be tested on a copied world.
 
+The server-bypass APK was built for testing:
+
+```
+horizon-server-0.11.1-compat-debug.apk
+89,978,072 bytes
+sha256 be511762db66880e5a557383f0f2ba10dd558e798b360f096b1215d7477b86f4
+```
+
+It combines the `1d63e0a` engine + `cross-version-server.patch`, built `fast` on
+`192.168.1.8`; engine sha256 `befec1d9…` (100,596,696 bytes). The tracked 0.11 engine was
+restored after packaging, so `horizon-server-0.11.1-debug.apk` is unchanged. It has the same
+debug certificate as the 0.11 APK, so it updates over it without uninstalling. Use a copied
+world/backup; the bypass does not translate registries.
+
 ### Remaining device-only work
 
 1. Stock `Horizon-Server-0.11.0.apk` + matching **Horizon 0.11.0** PC client (not a nightly)

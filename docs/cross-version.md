@@ -55,6 +55,35 @@ Apply `cross-version-server.patch` to the engine source, build the Android engin
 `content_verified` stays false, so it treats custom item components as not negotiated; vanilla
 items without custom components are the safe case.
 
+## Built compat APK (experimental)
+
+A first server-side bypass build is:
+
+```
+horizon-server-0.11.1-compat-debug.apk
+89,978,072 bytes
+sha256 be511762db66880e5a557383f0f2ba10dd558e798b360f096b1215d7477b86f4
+```
+
+- Engine: Horizon `1d63e0a` + `cross-version-server.patch`, built with
+  `--profile fast --target aarch64-unknown-linux-musl --no-default-features` on
+  `192.168.1.8` (4 jobs) because the local 7.5 GB machine OOM-killed the release/LTO build.
+  The remote needed `rustup target add aarch64-unknown-linux-musl` and the stable toolchain's
+  `libdl.a` stub copied into the nightly musl `self-contained` directory.
+- Engine sha256 `befec1d9e41e0550e3f964fffeb527fd9f42913b77e575ddf113c5f6e03427d4`
+  (100,596,696 bytes, aarch64 static-pie). It contains the patch marker
+  `content registry mismatch accepted (compatibility mode)` and the content-mod loader
+  (`horizon-mod.toml`/`horizon-mods.txt`); the wasm code-mod `mods` feature is not built, but
+  content `.hmod` mods load without it.
+- The app repository's tracked 0.11 engine was restored after packaging; the normal
+  `horizon-server-0.11.1-debug.apk` is unchanged (`bab0b059…`).
+- Both APKs use the same debug certificate (`1f8185…`), so the compat APK updates over the
+  0.11 debug install without an uninstall.
+
+Install the compat APK, start the existing server, then join with the fork. The server logs the
+compatibility warning when it accepts the mismatched client. This is the bypass in Option C; it
+does not make the registries match. Test on a copied world/backup.
+
 ## Risks
 
 - Block states or content-mod registry IDs that differ => wrong blocks/items or crashes.
