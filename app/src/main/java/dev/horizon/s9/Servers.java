@@ -44,6 +44,47 @@ final class Servers {
         } else if (legacy.isDirectory() && target.exists()) {
             Log.add(DEFAULT, "!! files/server and files/servers/default both exist; using the latter");
         }
+        for (String slug : slugs(c)) migrateLegacyServer(c, slug);
+    }
+
+    /**
+     * A folder written by the previous engine points at its own binary, keeps its memory in
+     * `.horizon-ui.toml`, and has no `idle_stop_minutes`. Rewrite only those values so the Horizon
+     * supervisor can start it; the world, mods and every other key are left untouched. Leaves
+     * `.horizon-ui.toml` in place: reinstalling the old APK still finds its settings.
+     */
+    private static void migrateLegacyServer(Context c, String slug) {
+        File dir = Bin.serverDir(c, slug);
+        File toml = new File(dir, "server.toml");
+        String text = Toml.read(toml);
+        if (text.isEmpty()) return;
+        File ui = new File(dir, ".horizon-ui.toml");
+        // The engine path is the durable marker: the old build always wrote its own binary there,
+        // and after this rewrite the path is Horizon's, so a second start does not migrate again.
+        String enginePath = Toml.get(text, "engine", "path").toLowerCase(Locale.ROOT);
+        boolean legacy = ui.isFile() && !enginePath.isEmpty() && !enginePath.contains("horizon");
+        if (!legacy) return;
+        try {
+            String uiText = Toml.read(ui);
+            int memory = Toml.getInt(uiText, "ui", "memory_mb", 0);
+            if (memory <= 0) {
+                memory = Toml.getInt(text, "engine", "memory_limit_mb", Memory.defaultMb(c));
+            }
+            memory = Memory.clampMb(c, memory);
+            int idle = Toml.getInt(uiText, "ui", "idle_minutes", -1);
+            if (idle < 0) idle = Toml.getInt(text, "server", "idle_stop_minutes", 0);
+            idle = Math.max(0, Math.min(idle, 10080));
+            text = Toml.set(text, "engine", "path",
+                    Toml.quote(Bin.engine(c).getAbsolutePath()));
+            text = Toml.set(text, "engine", "resources",
+                    Toml.quote(Bin.resources(c).getAbsolutePath()));
+            text = Toml.set(text, "engine", "memory_limit_mb", String.valueOf(memory));
+            text = Toml.set(text, "server", "idle_stop_minutes", String.valueOf(idle));
+            Toml.write(toml, text);
+            Log.add(slug, "-- migrated the server settings to the Horizon engine");
+        } catch (Exception e) {
+            Log.add(slug, "!! could not migrate the old server settings: " + e);
+        }
     }
 
     static List<String> slugs(Context c) {
@@ -183,12 +224,24 @@ final class Servers {
     /** Every server shares the one prepared resource folder, through a symlink. */
     static void linkResources(Context c, File dir) {
         File link = new File(dir, "resources");
-        if (java.nio.file.Files.exists(link.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-            return;
+        File target = Bin.resources(c);
+        if (!target.isDirectory()) return;
+        java.nio.file.Path linkPath = link.toPath();
+        java.nio.file.Path targetPath = target.toPath();
+        if (java.nio.file.Files.exists(linkPath, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            // A real folder is the owner's data: never replace it. A symlink left by another
+            // engine build, with a different resources path, is ours to repair.
+            if (!java.nio.file.Files.isSymbolicLink(linkPath)) return;
+            try {
+                if (java.nio.file.Files.readSymbolicLink(linkPath).equals(targetPath)) return;
+                java.nio.file.Files.delete(linkPath);
+            } catch (Exception e) {
+                Log.add(dir.getName(), "!! could not replace the game resources link: " + e);
+                return;
+            }
         }
-        if (!Bin.resources(c).isDirectory()) return;
         try {
-            java.nio.file.Files.createSymbolicLink(link.toPath(), Bin.resources(c).toPath());
+            java.nio.file.Files.createSymbolicLink(linkPath, targetPath);
         } catch (Exception e) {
             Log.add(dir.getName(), "!! could not link the game resources: " + e);
         }
