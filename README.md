@@ -33,9 +33,33 @@ disconnects with:
 Content registry mismatch: install the same content mods as the server.
 ```
 
-Install the same project and version on both sides, or copy the server's `horizon-mods/` folder
-and `horizon-mods.txt` into the PC client's game folder (the one holding `options.txt`), then
-restart both. The app's Mods screen lists the installed content and shows this reminder.
+`mcwfences`, `mcwtrpdoors` and the other Macaw's mods are **content mods** (`.hmod`), not native
+mods (`.hnmod`). Installing the native-mod version does not satisfy this check. Install the
+content `.hmod` on both sides, or copy the server's `horizon-mods/` folder and `horizon-mods.txt`
+into the PC client's game folder (the one holding `options.txt`), put the `.hmod` in
+`horizon-mods/`, turn it on under Options > Mods, and restart both. The app's Mods screen lists
+the installed content and shows this reminder.
+
+### If the client still reports "mods don't match"
+
+The check hashes the **content**, not the version string, so two builds that both call themselves
+`1.0.1` still differ. Compare the files:
+
+```sh
+# on the PC, in the instance's game folder (the one with options.txt)
+ls horizon-mods/mcwfences*
+grep mcwfences horizon-mods.txt
+sha256sum horizon-mods/mcwfences*.hmod
+```
+
+The registry's `mcwfences-1.0.1.hmod` is
+`2613024a492f3a566eedd94c5218876271ded4506871e97a5f4474cf7932ee4b`. If the PC file's hash
+differs, it is a local build or another copy: keep exactly one `mcwfences` content file, copy the
+server's file over, and restart the client. Content mods are off by default; check that
+`horizon-mods.txt` contains `mod.mcwfences:true`.
+
+Also check that the client is the matching **0.11** generation: a 0.12/Sunrise client has a
+different `facts.json`/`registries.json` and will reject the same `.hmod`.
 
 ## Build
 
